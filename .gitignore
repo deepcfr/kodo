@@ -1,0 +1,22 @@
+# Binaries & build output
+kodo
+pulsewatch
+*.exe
+*.dll
+*.so
+*.dylib
+bin/
+dist/
+
+# Test & coverage files
+*.test
+*.out
+coverage.txt
+
+# Environment & OS/editor files
+.env
+.env.local
+.DS_Store
+.idea/
+.vscode/
+*.swp
