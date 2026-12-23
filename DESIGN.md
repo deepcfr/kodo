@@ -350,25 +350,65 @@ kodo/
 
 ## 14. Build phases
 
-### Core (about 3 weeks, single instance, no leases or outbox yet)
-1. **Skeleton and boot.** go.mod, config, slog, `http.ServeMux`, `GET /health`, graceful shutdown for HTTP.
-2. **Postgres and migrations.** Docker Compose, pgxpool, goose SQL tables, readiness check.
-3. **Auth.** users, bcrypt, JWT issue and verify, auth middleware with `context.WithValue`.
-4. **Monitors CRUD.** Handlers, validation, ownership checks, error mapping (400, 401, 404, 409), keyset pagination for checks.
-5. **Checker v1.** Ticker, worker pool, `http.Client` with timeouts, store checks, simple incident open and resolve. Runs as one instance.
-6. **Redis.** Cache `/status/{slug}`, per IP and per user rate limit middleware.
-7. **Minimal frontend.** Dashboard and public status view.
-8. **Tests, profiling, Docker.** `httptest`, `-race`, pprof, multi stage Dockerfile, compose.
+### Core (single instance, no leases or outbox yet)
 
-### Level 2 (2 to 4 days each, in this order; each starts by reproducing the problem)
-9. **Run two checkers.** Observe duplicate checks. Fix with lease columns and `FOR UPDATE SKIP LOCKED`. Done when two instances never double check a monitor (write a test that proves it).
-10. **Flapping alerts.** Point a monitor at the fake target failing 30 percent of the time and observe the alert storm. Add N and M thresholds with streak counters. Done when only sustained failures open incidents.
-11. **Lose an alert.** `kill -9` the process between incident commit and webhook send. Fix with transactional outbox, retries with backoff and jitter, idempotency key, HMAC signing, dead state. Done when no alert is lost across crashes and duplicates are safe.
-12. **Load test.** Build `tools/faketarget` (random latency and failures), create 10k monitors, watch throughput collapse. Fix with batching and `CopyFrom`, daily partitions, rollups, retention by dropping partitions. Done when the system sustains the target rate with stable queue depths.
-13. **SSRF.** Add monitors pointing at 127.0.0.1 and 169.254.169.254, confirm the hole, write the failing test first, then fix with the dialer `Control` hook (including DNS rebinding case).
-14. **Cache stampede.** Hammer an expired status page with k6, observe DB load spike, fix with `singleflight`.
-15. **Monitor the monitor.** Prometheus plus Grafana dashboard for queue depths, check latency, outbox lag, DB pool usage. Add alerts on those.
-16. **Stretch: multiple probe nodes.** Run several checker processes with a region label in `probe_node`, require a majority of regions to fail before declaring DOWN.
+- **Phase 1: Skeleton and boot** *(in progress)*
+  - [x] `go.mod`, `.gitignore`, `.env.example`
+  - [x] `internal/config/config.go` + `config_test.go` (`godotenv`, `caarlos0/env`, validation, table-driven tests)
+  - [x] `internal/handler/json.go` (`WriteJSON`, `WriteError`, `ReadJSON`)
+  - [x] `internal/handler/health.go` (`Livez`, `Readyz`, `Health`)
+  - [ ] `internal/handler/health_test.go` *(optional `httptest` coverage)*
+  - [ ] `internal/middleware/middleware.go` (`Chain`, `RequestID`, `Logger`, `Recoverer`)
+  - [ ] `cmd/kodo/routes.go` & `cmd/kodo/main.go` (`http.ServeMux`, `slog`, `http.Server`, graceful shutdown)
+
+- **Phase 2: Postgres and migrations**
+  - [ ] `docker-compose.yml` (Postgres + Redis)
+  - [ ] `internal/database/postgres.go` (`pgxpool` setup + health ping)
+  - [ ] `migrations/` (`goose` SQL tables: `users`, `monitors`, `checks` unpartitioned, `incidents`)
+  - [ ] Update `/readyz` and `/health` to ping Postgres (`503` when down)
+
+- **Phase 3: Auth**
+  - [ ] `internal/store/users.go` (`User` model + Postgres queries)
+  - [ ] `internal/auth/password.go` (`bcrypt` hash/verify) & `internal/auth/jwt.go` (sign/verify JWT)
+  - [ ] `internal/handler/auth.go` (`POST /api/v1/auth/register`, `POST /api/v1/auth/login`)
+  - [ ] `internal/middleware/auth.go` (Bearer JWT verification + `userID` on `r.Context()`)
+
+- **Phase 4: Monitors CRUD and check history**
+  - [ ] `internal/store/errors.go` (`ErrNotFound`, `ErrConflict`) & `internal/store/monitors.go`
+  - [ ] `internal/handler/monitors.go` (`GET/POST /monitors`, `GET/PATCH/DELETE /monitors/{id}`)
+  - [ ] Ownership enforcement (`user_id` on every query) & error mapping (`400`, `401`, `404`, `409`)
+  - [ ] `GET /monitors/{id}/checks` (keyset pagination) & `GET /monitors/{id}/incidents`
+
+- **Phase 5: Checker v1 (single instance)**
+  - [ ] `internal/checker/` (`time.Ticker` scheduler + bounded worker pool + `http.Client` with `context.WithTimeout`)
+  - [ ] Persist `checks` rows (status code, latency, error)
+  - [ ] Basic incident open/resolve in `incidents` on `UP <-> DOWN` transitions
+
+- **Phase 6: Redis (status cache and rate limiting)**
+  - [ ] `internal/store/cache.go` (Redis cache-aside for `GET /api/v1/status/{slug}` + invalidation on state change)
+  - [ ] `internal/handler/status.go` (public status endpoint)
+  - [ ] `internal/middleware/ratelimit.go` (sliding-window Lua rate limiter; fail closed on login, fail open on public status)
+
+- **Phase 7: Minimal frontend and SSE live updates**
+  - [ ] `internal/handler/sse.go` (`GET /api/v1/status/{slug}/stream` using `http.Flusher` + Redis Pub/Sub)
+  - [ ] `web/` minimal UI (monitor dashboard + public status page)
+
+- **Phase 8: Tests, profiling, Makefile, and Docker**
+  - [ ] Handler/store tests (`httptest`, `-race` clean)
+  - [ ] `Makefile` (`run`, `test`, `lint`, `migrate-up`)
+  - [ ] Localhost-only `net/http/pprof` server (`127.0.0.1:6060`)
+  - [ ] Multi-stage `Dockerfile` + full `docker-compose.yml`
+
+### Level 2 (each phase starts by reproducing the problem, then fixing it)
+
+- [ ] **Phase 9: Multi-checker leases (`FOR UPDATE SKIP LOCKED`)** — Run 2 checkers, observe duplicate checks, fix with `lease_until`/`lease_owner` + `SKIP LOCKED` + proof test.
+- [ ] **Phase 10: Hysteresis (flapping alerts)** — Target a 30%-failing fake server, observe alert storms, fix with `fail_streak`/`ok_streak` (`N`/`M`) thresholds.
+- [ ] **Phase 11: Transactional outbox & reliable webhooks** — `kill -9` mid-alert, observe lost webhook, fix with `alert_outbox`, retries + exponential backoff + jitter, idempotency key, HMAC-SHA256 signing, per-host circuit breaker, `dead` state.
+- [ ] **Phase 12: Load test, batching, partitioning & rollups** — Build `tools/faketarget`, simulate 10k monitors, watch DB choke, fix with bounded `results` batcher + `pgx.CopyFrom`, daily `RANGE` partitions on `checks`, `check_rollups_hourly`, and partition-drop retention (`pg_try_advisory_lock`).
+- [ ] **Phase 13: SSRF & DNS rebinding defense** — Target `127.0.0.1` and `169.254.169.254`, write failing test first, fix with custom `net.Dialer` `Control` hook + body/redirect limits + `httptrace`.
+- [ ] **Phase 14: Cache stampede (`singleflight`)** — Hammer expired status page with `k6`, observe DB spike, fix with `golang.org/x/sync/singleflight`.
+- [ ] **Phase 15: Observability** — `GET /metrics` (Prometheus RED metrics, queue depths, DB pool usage) + Grafana dashboard + alerts.
+- [ ] **Phase 16 (Stretch): Multi-region probe quorum** — Run multiple regional checkers (`probe_node`), require majority failure before declaring `DOWN`.
 
 ## 15. Concepts this project teaches
 
