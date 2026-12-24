@@ -360,7 +360,7 @@ kodo/
   - [x] `internal/handler/json.go` (`WriteJSON`, `WriteError`, `ReadJSON`)
   - [x] `internal/handler/health.go` (`Livez`, `Readyz`, `Health`)
   - [x] `internal/handler/health_test.go` (`httptest` table-driven tests)
-  - [ ] `internal/middleware/requestid.go` (`GetRequestID`, `RequestID`)
+  - [x] `internal/middleware/requestid.go` (`GetRequestID`, `RequestID`)
   - [ ] `internal/middleware/logger.go` (`statusRecorder`, `Logger`)
   - [ ] `internal/middleware/recoverer.go` (`Recoverer`) & `internal/middleware/chain.go` (`Chain`)
   - [ ] `cmd/kodo/routes.go` & `cmd/kodo/main.go` (`http.ServeMux`, `slog`, `http.Server`, graceful shutdown)
