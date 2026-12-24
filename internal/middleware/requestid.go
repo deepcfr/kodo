@@ -8,7 +8,7 @@ import (
 	"net/http"
 )
 
-// avoid key collison
+// avoid key collison, interface equality in go checks both type and value, so a private custom type guarantees no external package can accidentally overwrite the key
 type ctxKey string
 
 const requestIDKey ctxKey = "request_id"
