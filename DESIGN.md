@@ -301,10 +301,12 @@ kodo/
       jwt.go
       password.go
     middleware/
+      chain.go                 # Middleware type + Chain helper
+      requestid.go             # X-Request-ID generation + context helper
+      logger.go                # slog request logging + statusRecorder
+      recoverer.go             # panic recovery -> 500 JSON
       auth.go                  # verify Bearer JWT, put userID in context
       ratelimit.go             # Redis sliding window (Lua)
-      logger.go                # slog request logging
-      requestid.go
     handler/                   # HTTP LAYER
       json.go                  # readJSON, writeJSON, writeError
       health.go
@@ -357,8 +359,10 @@ kodo/
   - [x] `internal/config/config.go` + `config_test.go` (`godotenv`, `caarlos0/env`, validation, table-driven tests)
   - [x] `internal/handler/json.go` (`WriteJSON`, `WriteError`, `ReadJSON`)
   - [x] `internal/handler/health.go` (`Livez`, `Readyz`, `Health`)
-  - [ ] `internal/handler/health_test.go` *(optional `httptest` coverage)*
-  - [ ] `internal/middleware/middleware.go` (`Chain`, `RequestID`, `Logger`, `Recoverer`)
+  - [x] `internal/handler/health_test.go` (`httptest` table-driven tests)
+  - [ ] `internal/middleware/requestid.go` (`GetRequestID`, `RequestID`)
+  - [ ] `internal/middleware/logger.go` (`statusRecorder`, `Logger`)
+  - [ ] `internal/middleware/recoverer.go` (`Recoverer`) & `internal/middleware/chain.go` (`Chain`)
   - [ ] `cmd/kodo/routes.go` & `cmd/kodo/main.go` (`http.ServeMux`, `slog`, `http.Server`, graceful shutdown)
 
 - **Phase 2: Postgres and migrations**
