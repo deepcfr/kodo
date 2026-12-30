@@ -361,8 +361,8 @@ kodo/
   - [x] `internal/handler/health.go` (`Livez`, `Readyz`, `Health`)
   - [x] `internal/handler/health_test.go` (`httptest` table-driven tests)
   - [x] `internal/middleware/requestid.go` (`GetRequestID`, `RequestID`)
-  - [ ] `internal/middleware/logger.go` (`statusRecorder`, `Logger`)
-  - [ ] `internal/middleware/recoverer.go` (`Recoverer`) & `internal/middleware/chain.go` (`Chain`)
+  - [x] `internal/middleware/logger.go` (`statusRecorder`, `Logger`)
+  - [x] `internal/middleware/recoverer.go` (`Recoverer`) & `internal/middleware/chain.go` (`Chain`)
   - [ ] `cmd/kodo/routes.go` & `cmd/kodo/main.go` (`http.ServeMux`, `slog`, `http.Server`, graceful shutdown)
 
 - **Phase 2: Postgres and migrations**
