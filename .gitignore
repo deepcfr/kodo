@@ -1,6 +1,6 @@
 # Binaries & build output
-kodo
-pulsewatch
+/kodo
+/pulsewatch
 *.exe
 *.dll
 *.so

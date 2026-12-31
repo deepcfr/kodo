@@ -1,6 +1,6 @@
 # kodo: Uptime Monitor, Incident Alerting, and Public Status Page Backend
 
-> **Project config:** Name: `kodo` | Module: `github.com/deepcfr/kodo` | Router: stdlib `net/http` (`http.ServeMux`) | Current phase: **Phase 1 (Skeleton & Boot)**
+> **Project config:** Name: `kodo` | Module: `github.com/deepcfr/kodo` | Router: stdlib `net/http` (`http.ServeMux`) | Current phase: **Phase 2 (Postgres & Migrations)**
 
 Complete design document. Give this file to a coding agent as project context.
 
@@ -354,7 +354,7 @@ kodo/
 
 ### Core (single instance, no leases or outbox yet)
 
-- **Phase 1: Skeleton and boot** *(in progress)*
+- **Phase 1: Skeleton and boot** *(done)*
   - [x] `go.mod`, `.gitignore`, `.env.example`
   - [x] `internal/config/config.go` + `config_test.go` (`godotenv`, `caarlos0/env`, validation, table-driven tests)
   - [x] `internal/handler/json.go` (`WriteJSON`, `WriteError`, `ReadJSON`)
@@ -363,7 +363,7 @@ kodo/
   - [x] `internal/middleware/requestid.go` (`GetRequestID`, `RequestID`)
   - [x] `internal/middleware/logger.go` (`statusRecorder`, `Logger`)
   - [x] `internal/middleware/recoverer.go` (`Recoverer`) & `internal/middleware/chain.go` (`Chain`)
-  - [ ] `cmd/kodo/routes.go` & `cmd/kodo/main.go` (`http.ServeMux`, `slog`, `http.Server`, graceful shutdown)
+  - [x] `cmd/kodo/routes.go` & `cmd/kodo/main.go` (`http.ServeMux`, `slog`, `http.Server`, graceful shutdown)
 
 - **Phase 2: Postgres and migrations**
   - [ ] `docker-compose.yml` (Postgres + Redis)
